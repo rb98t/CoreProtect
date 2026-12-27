@@ -538,6 +538,17 @@ public final class EntitySpawnTracking {
             }
             return chunks;
         }
+        if (ConfigHandler.isFolia) {
+            // Folia: avoid calling world.getLoadedChunks() on GlobalRegionScheduler; scanFoliaChunks checks per chunk on RegionScheduler.
+            long[] chunks = new long[(int) count];
+            int index = 0;
+            for (int x = minChunkX; x <= maxChunkX; x++) {
+                for (int z = minChunkZ; z <= maxChunkZ; z++) {
+                    chunks[index++] = ((long) x << 32) | (z & 0xffffffffL);
+                }
+            }
+            return chunks;
+        }
         CompletableFuture<Chunk[]> completion = new CompletableFuture<>();
         Scheduler.runTask(CoreProtect.getInstance(), () -> {
             try {

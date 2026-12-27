@@ -158,10 +158,10 @@ final class ContainerCapture {
         if (!regionThreaded) {
             return true;
         }
-        if (owner != null) {
-            return PaperAdapter.ADAPTER.isOwnedByCurrentRegion(owner);
-        }
-        return location.isWorldLoaded() && PaperAdapter.ADAPTER.isOwnedByCurrentRegion(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
+        boolean ownsOwner = owner == null || PaperAdapter.ADAPTER.isOwnedByCurrentRegion(owner);
+        boolean ownsLocation = location.isWorldLoaded()
+            && PaperAdapter.ADAPTER.isOwnedByCurrentRegion(location.getWorld(), location.getBlockX() >> 4, location.getBlockZ() >> 4);
+        return ownsOwner && ownsLocation;
     }
 
     private Runnable finishLocked(ItemStack[] after) {

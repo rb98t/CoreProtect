@@ -430,7 +430,7 @@ public class RollbackBlockHandler extends Queue {
                     return BlockReplayResult.APPLIED;
                 }
                 else if (rowType != changeType && (BlockGroup.CONTAINERS.contains(rowType) || BlockGroup.CONTAINERS.contains(changeType))) {
-                    block.setType(Material.AIR); // Clear existing container to prevent errors
+                    block.setType(Material.AIR, !net.coreprotect.config.ConfigHandler.isFolia); // Clear existing container safely on Folia
 
                     boolean isChest = (blockData instanceof Chest);
                     BlockUtils.prepareTypeAndData(chunkChanges, block, rowType, blockData, (isChest));
@@ -653,7 +653,8 @@ public class RollbackBlockHandler extends Queue {
                         }
                     }
                     else if (isAirChange(change) == airChange && change.applyPhysics() == physics) {
-                        BlockUtils.setTypeAndData(block, null, change.blockData(), !airChange && physics);
+                        boolean applyPhys = !airChange && physics && (!net.coreprotect.config.ConfigHandler.isFolia || canApplyBorderPhysics(block));
+                        BlockUtils.setTypeAndData(block, null, change.blockData(), applyPhys);
                         onApplied.accept(block);
                     }
                     if (shouldYield.getAsBoolean()) {
@@ -666,6 +667,19 @@ public class RollbackBlockHandler extends Queue {
             changes.clear();
             return true;
         }
+    }
+
+    private static boolean canApplyBorderPhysics(Block block) {
+        World w = block.getWorld();
+        int bx = block.getX();
+        int bz = block.getZ();
+        int cx = bx >> 4;
+        int cz = bz >> 4;
+        if ((bx & 15) == 0 && !PaperAdapter.ADAPTER.isOwnedByCurrentRegion(w, cx - 1, cz)) return false;
+        if ((bx & 15) == 15 && !PaperAdapter.ADAPTER.isOwnedByCurrentRegion(w, cx + 1, cz)) return false;
+        if ((bz & 15) == 0 && !PaperAdapter.ADAPTER.isOwnedByCurrentRegion(w, cx, cz - 1)) return false;
+        if ((bz & 15) == 15 && !PaperAdapter.ADAPTER.isOwnedByCurrentRegion(w, cx, cz + 1)) return false;
+        return true;
     }
 
     private static BlockData retractMatchingPiston(BlockData current, Material type, BlockFace facing) {
